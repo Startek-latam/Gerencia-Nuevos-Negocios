@@ -353,9 +353,11 @@ const estado=p=>!p.proxFecha||cerrado(p)?"":p.proxFecha<hoy()?"late":p.proxFecha
   SB.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")leave()});
   $("#fLogin").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,b=f.querySelector("button");
     $("#loginErr").textContent="";b.disabled=true;b.textContent="Entrando…";
-    const {data,error}=await SB.auth.signInWithPassword({email:f.email.value.trim(),password:f.password.value});
+    let data=null,error=null;
+    try{({data,error}=await SB.auth.signInWithPassword({email:f.email.value.trim(),password:f.password.value}))}catch(x){error=x}
     b.disabled=false;b.textContent="Entrar";
-    if(error){$("#loginErr").textContent="Email o contraseña incorrectos.";return}
+    if(error){console.error(error);const bad=/invalid.*credential|invalid login|email not confirmed/i.test(error.message||"");
+      $("#loginErr").textContent=bad?(/not confirmed/i.test(error.message)?"El usuario no está confirmado. Avisale a Lucas.":"Email o contraseña incorrectos."):"No se pudo conectar con la base de datos ("+(error.message||"sin respuesta")+"). Puede estar pausada: avisale a Lucas.";return}
     f.reset();enter(data.session)});
   $("#logout").onclick=()=>GUEST?leave():SB.auth.signOut();
   $("#guestBtn").onclick=enterGuest;$("#guestExit").onclick=leave;
